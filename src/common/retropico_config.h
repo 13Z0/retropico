@@ -8,6 +8,7 @@
 #include <cstdint>
 #include <cstring>
 #include <string>
+#include <type_traits>
 #include <io.h>
 
 #define LIST_BUFFER_MAX 6
@@ -70,6 +71,11 @@ namespace retropico {
 
         void setSnesWide(bool on) { m_data.snes_wide = on ? 1 : 0; }
 
+        // the ui switches the screen off when no button is pressed for a while
+        bool getScreenSaver() { return m_data.screen_saver != 0; }
+
+        void setScreenSaver(bool on) { m_data.screen_saver = on ? 1 : 0; }
+
         // in-game save state slot (0 = the automatic one, resumed by A)
         uint8_t getStateSlot() { return m_data.state_slot; }
 
@@ -101,7 +107,13 @@ namespace retropico {
             uint8_t reserved[4] = {};       // (3 were the SD / CPU clocks, now set in the bootloader)
             uint8_t lynx_tall = 0;
             uint8_t snes_wide = 0;
+            uint8_t unused = 0;             // was padding: stored (and 0) in the older data
+            uint8_t screen_saver = 1;
+            uint8_t unused2 = 0;            // or it would be padding again
         };
+
+        static_assert(std::has_unique_object_representations_v<Data>,
+                      "no padding: the size tells which fields older data has");
 
         void load(const Data &data, int32_t len);
 

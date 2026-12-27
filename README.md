@@ -65,6 +65,9 @@ linked at its own flash offset. Only one of them runs at a time; switching is a 
 menu (SELECT) starts with RECENT, the last 20 games played, and FAVORITES, up to 200 games, of all systems. They are
 text files, a game per line: `sd:/saves/recent.txt` and `sd:/saves/favorites.txt`.
 
+**Screen saver**: the UI switches the screen off after 10 seconds without a button, and any button switches it on
+again (that press does nothing else). Meanwhile the chip runs at 48 MHz and its default voltage, to save the battery. SCREEN SAVER in the UI settings turns this off. It is never used in game.
+
 **Super Nintendo screen** (RP2350, 320x240 display): SCREEN = WIDE in the in-game menu stretches the 256 pixels to
 the full width.
 

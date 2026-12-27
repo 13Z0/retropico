@@ -58,11 +58,17 @@ namespace retropico {
         // auto-repeat
         uint16_t m_buttons_old = 0;
         p2d::Clock m_repeat_clock{};
-        p2d::Clock m_idle_clock{};      // since the last button: the flash's free space is erased when idle
+        p2d::Clock m_idle_clock{};      // since the last button: the flash's free space is erased when idle, and
+                                        // the screen goes off
+        bool m_waking = false;          // the button that switched the screen on again is still held
         p2d::Clock m_clock{};           // animations
         std::string m_message;
         p2d::Clock m_message_clock{};
         uint32_t m_message_ms = 0;
+
+        // the screen saver. True: the screen is off, or was just switched on (the buttons are ignored)
+        // busy: the flash is being erased, the clock stays up
+        bool updateScreen(uint16_t buttons, bool busy);
 
         void drawHeader();
 

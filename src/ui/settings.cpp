@@ -14,7 +14,7 @@ using namespace p2d;
 using namespace retropico;
 
 Settings::Settings(const Utility::Vec2i &pos, const Utility::Vec2i &size) : Widget(pos, size) {
-    m_items = {Volume, AutoLoad, Frameskip, ShowFps};
+    m_items = {Volume, AutoLoad, Frameskip, ShowFps, ScreenSaver};
 #if RETROPICO_HAS_ARCADE
     m_items.push_back(NeoMode);
 #endif
@@ -30,6 +30,7 @@ const char *Settings::label(Item item) {
         case AutoLoad: return "AUTO LOAD STATE";
         case Frameskip: return "FRAMESKIP";
         case ShowFps: return "SHOW FPS";
+        case ScreenSaver: return "SCREEN SAVER";
         case NeoMode: return "NEO GEO MODE";
         case BootMenu: return "BOOTLOADER MENU";
         default: return "ABOUT";
@@ -42,6 +43,7 @@ const char *Settings::help(Item item) {
         case AutoLoad: return "Continue where you left a game";
         case Frameskip: return "Skip frames when a game runs slow";
         case ShowFps: return "Frames per second, in game";
+        case ScreenSaver: return "Screen off after 10 s here, not in game";
         case NeoMode: return "Arcade: free play, UniBIOS menus";
         case BootMenu: return "SD speed, overclock, USB drive (reboots)";
         default: return "retropico by cpasjuste";
@@ -55,6 +57,7 @@ std::string Settings::value(Item item) {
         case AutoLoad: return cfg->getAutoLoadState() ? "ON" : "OFF";
         case Frameskip: return cfg->getFrameskip() ? "AUTO" : "OFF";
         case ShowFps: return cfg->getShowFps() ? "ON" : "OFF";
+        case ScreenSaver: return cfg->getScreenSaver() ? "ON" : "OFF";
         case NeoMode: return cfg->getNeoMode() ? "CONSOLE" : "ARCADE";
         case BootMenu: return "PRESS A";
         default: {
@@ -78,6 +81,7 @@ const char *Settings::shortLabel(Item item) {
         case AutoLoad: return "AUTO LOAD";
         case Frameskip: return "FRAMESKIP";
         case ShowFps: return "SHOW FPS";
+        case ScreenSaver: return "SCR SAVER";
         case NeoMode: return "NEO GEO";
         case BootMenu: return "BOOT MENU";
         default: return "ABOUT";
@@ -108,6 +112,8 @@ void Settings::change(Item item, int dir) {
         case Frameskip: cfg->setFrameskip(!cfg->getFrameskip());
             break;
         case ShowFps: cfg->setShowFps(!cfg->getShowFps());
+            break;
+        case ScreenSaver: cfg->setScreenSaver(!cfg->getScreenSaver());
             break;
         case NeoMode: cfg->setNeoMode(!cfg->getNeoMode());
             break;

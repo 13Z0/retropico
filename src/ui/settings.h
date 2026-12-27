@@ -23,7 +23,7 @@ namespace retropico {
 
     private:
         enum Item {
-            Volume, AutoLoad, Frameskip, ShowFps, NeoMode, BootMenu, About
+            Volume, AutoLoad, Frameskip, ShowFps, ScreenSaver, NeoMode, BootMenu, About
         };
         std::vector<Item> m_items;
         int m_index = 0;

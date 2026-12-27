@@ -41,6 +41,9 @@ static Display::Settings ds{
     .format = Display::Format::RGB565
 };
 
+// screen saver: seconds without a button
+#define SCREEN_OFF_S 10
+
 static Ui *s_ui = nullptr;
 
 Ui::Ui(Platform *p) : Widget({0, 0}, p->getDisplay()->getSize()) {
@@ -102,9 +105,11 @@ Ui::Ui(Platform *p) : Widget({0, 0}, p->getDisplay()->getSize()) {
     if (getenv("RETROPICO_TITLE_MS")) titleMs = (uint32_t) atoi(getenv("RETROPICO_TITLE_MS"));
 #endif
     while (titleClock.getElapsedTime().asMilliseconds() < titleMs) showLoading("Ready", -1);
+    m_idle_clock.restart();
 }
 
 void Ui::showLoading(const std::string &status, int pct) {
+    m_idle_clock.restart();
     auto display = p_platform->getDisplay();
     display->clear();
     Theme::loadingScreen(m_clock.getElapsedTime().asMilliseconds(), status, pct);
@@ -115,6 +120,7 @@ void Ui::showMessage(const std::string &text, uint32_t ms) {
     m_message = text;
     m_message_ms = ms;
     m_message_clock.restart();
+    m_idle_clock.restart();
     p_platform->onDraw(p_platform->getBounds());
 }
 
@@ -124,19 +130,42 @@ void Ui::showSettings(bool show) {
     if (!show) p_settings->apply();
 }
 
+bool Ui::updateScreen(uint16_t buttons, bool busy) {
+    auto display = p_platform->getDisplay();
+    if (buttons) {
+        if (display->isPowered()) return m_waking;
+        p_platform->setLowPower(false);
+        display->setPower(true);
+        m_waking = true;
+        return true;
+    }
+    m_waking = false;
+    if (display->isPowered()) {
+        if (!p_config->getScreenSaver() || m_idle_clock.getElapsedTime().asSeconds() < SCREEN_OFF_S) return false;
+        display->setPower(false);
+    }
+    if (!busy) p_platform->setLowPower(true);
+    p_platform->sleep(10);      // nothing is drawn: only look at the buttons from time to time
+    return true;
+}
+
 void Ui::onUpdate(Time delta) {
-    Widget::onUpdate(delta);
-
     if (!m_message.empty() && m_message_clock.getElapsedTime().asMilliseconds() > m_message_ms) m_message.clear();
-
-    // handle auto-repeat speed
-    uint16_t buttons = p_platform->getInput()->getButtons();
 
     // no button for 2 s: erase the flash's free space, a block at a time (~0.3 s each), so the next
     // rom copy only has to program it. A button press stops it at once.
     // (the raw state: getButtons() is DELAY between two repeats, even with nothing pressed)
-    if (p_platform->getInput()->getRawButtons()) m_idle_clock.restart();
-    else if (m_idle_clock.getElapsedTime().asSeconds() > 2) Io::flashIdleErase();
+    const uint16_t raw = p_platform->getInput()->getRawButtons();
+    bool erasing = false;
+    if (raw) m_idle_clock.restart();
+    else if (m_idle_clock.getElapsedTime().asSeconds() > 2) erasing = Io::flashIdleErase();
+
+    if (updateScreen(raw, erasing)) return;
+
+    Widget::onUpdate(delta);
+
+    // handle auto-repeat speed
+    uint16_t buttons = p_platform->getInput()->getButtons();
     if (buttons != Input::Button::DELAY) {
         bool changed = (m_buttons_old ^ buttons) != 0;
         m_buttons_old = buttons;
@@ -157,6 +186,9 @@ void Ui::onUpdate(Time delta) {
 
 bool Ui::onInput(const uint16_t &buttons) {
     if (buttons & Input::Button::QUIT || p_filer->isDone()) return false;
+
+    // the button that switches the screen on does nothing else, until it is released
+    if (m_waking || !p_platform->getDisplay()->isPowered()) return true;
 
     // a message box: any button closes it
     if (!m_message.empty() && buttons) {
@@ -273,6 +305,9 @@ int main() {
 
     while (platform->loop() && !ui->isDone()) {
     }
+
+    // (QUIT from the console may come while the screen is off)
+    platform->setLowPower(false);
 
     // save...
     ui->getConfig()->save();
